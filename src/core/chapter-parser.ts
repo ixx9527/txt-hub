@@ -14,6 +14,16 @@ const CHAPTER_PATTERNS = [
   /^\s*(\d{1,4})\s*[.、．]\s*(.+)$/,
 ];
 
+// Unnumbered special chapters (prologue/epilogue/side stories). The optional
+// number token (番外一 / 番外1) must be followed by a separator or end of
+// line, so titles like "序章 一夜之间" don't swallow "一" as a number.
+const SPECIAL_CHAPTER_PATTERN = new RegExp(
+  `^\\s*(序章|楔子|引子|序幕|尾声|终章|番外|Prologue|Epilogue)` +
+    `(?:\\s*(${CN_NUM}|\\d+)(?=[\\s:：.、．\\-—·]|$))?` +
+    `(.*)$`,
+  'i',
+);
+
 interface RawHeading {
   lineIndex: number;
   title: string;
@@ -103,6 +113,27 @@ function matchHeading(line: string): RawHeading | null {
         title: normalizeHeading(line),
         type: 'chapter',
         number: num,
+      };
+    }
+  }
+
+  const sm = line.match(SPECIAL_CHAPTER_PATTERN);
+  if (sm) {
+    const rest = sm[3].trim();
+    // The keyword must stand alone or be followed by a separator, otherwise
+    // body text like "序幕缓缓拉开" would be misdetected as a heading.
+    // English keywords need punctuation, not just a space ("Prologue content"
+    // is body text); the length cap rejects long paragraph lines.
+    const separated =
+      rest === '' ||
+      /^[:：.、．\-—·]/.test(rest) ||
+      (!/^[a-z]/i.test(sm[1]) && /^\s/.test(sm[3]));
+    if (separated && rest.length <= 30) {
+      return {
+        lineIndex: 0,
+        title: line.trim(),
+        type: 'chapter',
+        number: sm[2] ? parseNumber(sm[2]) : 0,
       };
     }
   }

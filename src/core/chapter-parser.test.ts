@@ -220,3 +220,159 @@ More content`;
     expect(result.volumes[1].chapters).toHaveLength(1);
   });
 });
+
+describe('parseChapters — special unnumbered chapters', () => {
+  it('extracts 序章 before 第一章 as its own chapter', () => {
+    const text = `《测试书》
+作者：佚名
+
+序章 风起
+序章的正文。
+
+第一章 起点
+这是第一章的正文。`;
+
+    const result = parseChapters(text);
+    expect(result.chapters).toHaveLength(3);
+    expect(result.chapters[0].title).toBe('前言');
+    expect(result.chapters[0].content).toContain('《测试书》');
+    expect(result.chapters[1].title).toBe('序章 风起');
+    expect(result.chapters[1].content).toBe('序章的正文。');
+    expect(result.chapters[2].title).toBe('第一章 起点');
+  });
+
+  it('extracts standalone 楔子 / 引子 / 序幕 keywords', () => {
+    const text = `楔子
+楔子正文
+
+引子：旧事
+引子正文
+
+序幕
+序幕正文
+
+第一章 开始
+正文`;
+
+    const result = parseChapters(text);
+    expect(result.chapters.map((c) => c.title)).toEqual([
+      '楔子',
+      '引子：旧事',
+      '序幕',
+      '第一章 开始',
+    ]);
+  });
+
+  it('extracts 尾声 / 终章 / 番外 after the last numbered chapter', () => {
+    const text = `第一章 起点
+正文
+
+第二章 终点
+正文
+
+尾声
+尾声正文
+
+终章：归途
+终章正文
+
+番外一 雪夜
+番外正文
+
+番外2 日常
+番外正文`;
+
+    const result = parseChapters(text);
+    expect(result.chapters.map((c) => c.title)).toEqual([
+      '第一章 起点',
+      '第二章 终点',
+      '尾声',
+      '终章：归途',
+      '番外一 雪夜',
+      '番外2 日常',
+    ]);
+    expect(result.chapters[4].content).toBe('番外正文');
+  });
+
+  it('extracts English Prologue / Epilogue (case-insensitive)', () => {
+    const text = `Prologue: Before the Storm
+Prologue content
+
+Chapter 1: The Beginning
+Chapter content
+
+EPILOGUE
+Epilogue content`;
+
+    const result = parseChapters(text);
+    expect(result.chapters.map((c) => c.title)).toEqual([
+      'Prologue: Before the Storm',
+      'Chapter 1: The Beginning',
+      'EPILOGUE',
+    ]);
+  });
+
+  it('does NOT treat body text starting with a keyword as a heading', () => {
+    const text = `序幕缓缓拉开，故事开始了。
+这是序章的故事，别切错。
+
+第一章 真正的章节
+正文`;
+
+    const result = parseChapters(text);
+    expect(result.chapters).toHaveLength(2);
+    expect(result.chapters[0].title).toBe('前言');
+    expect(result.chapters[0].content).toContain('序幕缓缓拉开');
+    expect(result.chapters[0].content).toContain('这是序章的故事');
+    expect(result.chapters[1].title).toBe('第一章 真正的章节');
+  });
+
+  it('does NOT treat a keyword followed by a long paragraph as a heading', () => {
+    const longLine = `序章 ${'这是一段很长的正文内容。'.repeat(5)}`;
+    const text = `${longLine}
+
+第一章 开始
+正文`;
+
+    const result = parseChapters(text);
+    expect(result.chapters).toHaveLength(2);
+    expect(result.chapters[0].title).toBe('前言');
+    expect(result.chapters[0].content).toContain('这是一段很长的正文内容');
+  });
+
+  it('recognizes a book that only has a 序章 (no numbered chapters)', () => {
+    const text = `序章
+只有序章的正文。`;
+
+    const result = parseChapters(text);
+    expect(result.chapters).toHaveLength(1);
+    expect(result.chapters[0].title).toBe('序章');
+    expect(result.chapters[0].content).toBe('只有序章的正文。');
+  });
+
+  it('does not swallow a leading Chinese numeral in the title as a number', () => {
+    const text = `序章 一夜之间
+正文
+
+第一章 开始
+正文`;
+
+    const result = parseChapters(text);
+    expect(result.chapters.map((c) => c.title)).toEqual(['序章 一夜之间', '第一章 开始']);
+  });
+
+  it('places 序章 before the first volume into the default volume', () => {
+    const text = `序章 风起
+序章正文
+
+第一卷 初入江湖
+第一章 起点
+正文`;
+
+    const result = parseChapters(text);
+    expect(result.hasVolumeStructure).toBe(true);
+    expect(result.volumes[0].title).toBe('正文');
+    expect(result.volumes[0].chapters[0].title).toBe('序章 风起');
+    expect(result.volumes[1].title).toBe('第一卷 初入江湖');
+  });
+});
