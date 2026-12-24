@@ -327,6 +327,52 @@ router.put('/:id', authMiddleware, async (req: Request, res: Response) => {
   }
 });
 
+// Update book cover
+router.put('/:id/cover', authMiddleware, async (req: Request, res: Response) => {
+  try {
+    const db = getDbSync();
+    const id = parseInt(req.params.id);
+    const { image } = req.body as { image?: string };
+
+    if (!image || typeof image !== 'string') {
+      res.status(400).json({ error: '缺少封面图片数据' });
+      return;
+    }
+
+    const bookResult = db.exec(`SELECT upload_user_id, cover_path FROM books WHERE id = ?`, [id]);
+    if (!bookResult[0]?.values[0]) {
+      res.status(404).json({ error: '书籍不存在' });
+      return;
+    }
+
+    const ownerId = bookResult[0].values[0][0] as number;
+    const oldCoverPath = bookResult[0].values[0][1] as string | null;
+
+    if (req.user!.userId !== ownerId && req.user!.role !== 'admin') {
+      res.status(403).json({ error: '无权修改' });
+      return;
+    }
+
+    const coverDir = path.resolve(process.cwd(), 'uploads/covers');
+    fs.mkdirSync(coverDir, { recursive: true });
+
+    const coverFileName = `${crypto.randomUUID()}.jpg`;
+    const coverPath = path.join(coverDir, coverFileName);
+    const buffer = Buffer.from(image, 'base64');
+    fs.writeFileSync(coverPath, buffer);
+
+    db.run(`UPDATE books SET cover_path = ?, updated_at = datetime('now') WHERE id = ?`, [coverPath, id]);
+    save();
+
+    if (oldCoverPath && fs.existsSync(oldCoverPath)) fs.unlinkSync(oldCoverPath);
+
+    res.json({ success: true });
+  } catch (err) {
+    console.error('Update cover error:', err);
+    res.status(500).json({ error: '更新封面失败' });
+  }
+});
+
 router.delete('/:id', authMiddleware, (req: Request, res: Response) => {
   try {
     const db = getDbSync();

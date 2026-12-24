@@ -1,9 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { api } from '../hooks/use-api';
 import { useAuth } from '../hooks/use-auth';
 import { BookIcon } from '../components/icons';
 import { useDialog } from '../components/dialog';
+import { MetaEditorDialog } from '../components/meta-editor-dialog';
 
 interface BookDetail {
   id: number;
@@ -28,9 +29,17 @@ export function BookDetailPage() {
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
   const [editData, setEditData] = useState({ title: '', author: '', publisher: '', description: '', language: '', isbn: '' });
+  const [showMeta, setShowMeta] = useState(false);
   const { token } = useAuth();
   const navigate = useNavigate();
   const dialog = useDialog();
+
+  const fetchBook = useCallback(() => {
+    api<BookDetail>(`/books/${id}`, { token })
+      .then(setBook)
+      .catch(console.error)
+      .finally(() => setLoading(false));
+  }, [id, token]);
 
   const handleDownload = async (format: string) => {
     if (!token || !book) return;
@@ -51,12 +60,7 @@ export function BookDetailPage() {
     }
   };
 
-  useEffect(() => {
-    api<BookDetail>(`/books/${id}`, { token })
-      .then(setBook)
-      .catch(console.error)
-      .finally(() => setLoading(false));
-  }, [id]);
+  useEffect(() => { fetchBook(); }, [fetchBook]);
 
   const handleDelete = async () => {
     if (!token || !book) return;
@@ -106,6 +110,14 @@ export function BookDetailPage() {
               <BookIcon size={64} />
             </div>
           </div>
+          {canEdit && (
+            <button
+              onClick={() => setShowMeta(true)}
+              className="w-full mt-2 text-xs text-secondary hover:text-accent transition-colors py-1.5 border border-border rounded hover:border-border-light"
+            >
+              编辑信息 / AI 封面
+            </button>
+          )}
         </div>
 
         <div className="flex-1">
@@ -217,6 +229,21 @@ export function BookDetailPage() {
           </div>
         </div>
       )}
+
+      <MetaEditorDialog
+        open={showMeta}
+        onClose={() => setShowMeta(false)}
+        bookId={book.id}
+        initialMeta={{
+          title: book.title,
+          author: book.author,
+          publisher: book.publisher || undefined,
+          description: book.description || undefined,
+          language: book.language,
+          isbn: book.isbn || undefined,
+        }}
+        onSaved={() => fetchBook()}
+      />
     </div>
   );
 }

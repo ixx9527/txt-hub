@@ -84,8 +84,8 @@ app.post('/api/generate-cover', aiLimiter, aiHourLimiter, async (req, res) => {
     return;
   }
 
-  const { title, author, style } = req.body as {
-    title?: string; author?: string; style?: string;
+  const { title, author, style, prompt: customPrompt } = req.body as {
+    title?: string; author?: string; style?: string; prompt?: string;
   };
 
   if (!title || typeof title !== 'string' || title.length > 100) {
@@ -100,14 +100,18 @@ app.post('/api/generate-cover', aiLimiter, aiHourLimiter, async (req, res) => {
     res.status(400).json({ error: '风格描述不超过500字' });
     return;
   }
+  if (customPrompt && typeof customPrompt !== 'string') {
+    res.status(400).json({ error: 'prompt 必须为字符串' });
+    return;
+  }
 
-  const prompt = buildPrompt(title, author || '佚名', style);
+  const prompt = customPrompt?.trim() || buildPrompt(title, author || '佚名', style);
 
   activeRequests++;
   try {
     const imageUrl = await callDashScope(prompt);
     const base64 = await downloadImage(imageUrl);
-    res.json({ image: base64, mimeType: 'image/png' });
+    res.json({ image: base64, mimeType: 'image/png', prompt });
   } catch (err) {
     console.error('Generate cover error:', err);
     const message = err instanceof Error ? err.message : '生成失败';

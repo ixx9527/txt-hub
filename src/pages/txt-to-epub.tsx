@@ -1,7 +1,7 @@
 import { useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FileUpload } from '../components/file-upload';
-import { MetadataForm } from '../components/metadata-form';
+import { MetaEditorDialog } from '../components/meta-editor-dialog';
 import { CoverEditor } from '../components/cover-editor';
 import { ChapterTree } from '../components/chapter-tree';
 import { ChapterPreview } from '../components/chapter-preview';
@@ -32,6 +32,7 @@ export function TxtToEpubPage() {
   const [encoding, setEncoding] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
+  const [showMeta, setShowMeta] = useState(false);
 
   const handleFileLoaded = useCallback(async (buffer: ArrayBuffer, fileName: string) => {
     setProcessing(true);
@@ -136,7 +137,18 @@ export function TxtToEpubPage() {
 
           {parseResult && (
             <>
-              <MetadataForm meta={meta} onChange={setMeta} />
+              {/* Meta info button */}
+              <div>
+                <button
+                  onClick={() => setShowMeta(true)}
+                  className="w-full text-left p-3 bg-raised border border-border rounded-lg hover:border-border-light transition-colors"
+                >
+                  <p className="text-xs text-secondary/60 mb-0.5">书籍信息</p>
+                  <p className="text-sm font-medium text-primary truncate">{meta.title || '未设置书名'}</p>
+                  <p className="text-xs text-secondary truncate">{meta.author || '佚名'}</p>
+                </button>
+              </div>
+
               <CoverEditor
                 title={meta.title}
                 author={meta.author}
@@ -253,6 +265,16 @@ export function TxtToEpubPage() {
           </div>
         )}
       </div>
+
+      <MetaEditorDialog
+        open={showMeta}
+        onClose={() => setShowMeta(false)}
+        initialMeta={meta}
+        onApply={(newMeta, coverBlob) => {
+          setMeta({ ...newMeta, language: newMeta.language || 'zh-CN' });
+          if (coverBlob) setCoverImage(coverBlob);
+        }}
+      />
     </div>
   );
 }
