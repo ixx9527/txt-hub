@@ -283,15 +283,51 @@ describe('parseChapters — special unnumbered chapters', () => {
 番外正文`;
 
     const result = parseChapters(text);
-    expect(result.chapters.map((c) => c.title)).toEqual([
+    // Trailing 番外 chapters are grouped into a separate 番外 volume
+    expect(result.hasVolumeStructure).toBe(true);
+    expect(result.volumes.length).toBe(2);
+    expect(result.volumes[0].title).toBe('正文');
+    expect(result.volumes[0].chapters.map((c) => c.title)).toEqual([
       '第一章 起点',
       '第二章 终点',
       '尾声',
       '终章：归途',
+    ]);
+    expect(result.volumes[1].title).toBe('番外');
+    expect(result.volumes[1].chapters.map((c) => c.title)).toEqual([
       '番外一 雪夜',
       '番外2 日常',
     ]);
-    expect(result.chapters[4].content).toBe('番外正文');
+    expect(result.volumes[1].chapters[0].content).toBe('番外正文');
+  });
+
+  it('extracts clean titles from 第X章 【番外NN title】 bracket format', () => {
+    const text = `第一章 起点
+正文
+
+第二章 终点
+正文
+
+第三章 【番外01 多年之后】
+番外正文
+
+第四章 【番外02 重逢】
+番外正文`;
+
+    const result = parseChapters(text);
+    expect(result.hasVolumeStructure).toBe(true);
+    expect(result.volumes.length).toBe(2);
+    expect(result.volumes[0].title).toBe('正文');
+    expect(result.volumes[0].chapters.map((c) => c.title)).toEqual([
+      '第一章 起点',
+      '第二章 终点',
+    ]);
+    expect(result.volumes[1].title).toBe('番外');
+    // Bracket content extracted, redundant numbering removed
+    expect(result.volumes[1].chapters.map((c) => c.title)).toEqual([
+      '番外 多年之后',
+      '番外 重逢',
+    ]);
   });
 
   it('extracts English Prologue / Epilogue (case-insensitive)', () => {

@@ -24,6 +24,28 @@ const SPECIAL_CHAPTER_PATTERN = new RegExp(
   'i',
 );
 
+// Side-story bracket extraction: matches 第X章 【番外NN title】 format
+// where a numbered chapter has bracket metadata containing the real title.
+const SIDE_STORY_BRACKET_RE = /^第\s*(?:\d+|[零〇一二三四五六七八九十百]+)\s*章\s*【(番外.+?)】/;
+
+// Extract clean title from bracket format, returns null if not a side-story bracket
+function extractSideStoryTitle(heading: string): string | null {
+  const m = heading.match(SIDE_STORY_BRACKET_RE);
+  if (m) {
+    // Extract content inside 【番外...】, clean up extra numbering like 番外01
+    const inner = m[1].trim();
+    // Remove leading 番外 + optional number prefix to get just the title
+    const cleanTitle = inner.replace(/^番外\s*(?:\d+|[零〇一二三四五六七八九十百]+)\s*/, '').trim();
+    return cleanTitle || inner;
+  }
+  return null;
+}
+
+// Check if a title indicates a side-story (番外) chapter
+function isSideStoryChapter(title: string): boolean {
+  return SIDE_STORY_BRACKET_RE.test(title) || /^\s*番外/.test(title);
+}
+
 interface RawHeading {
   lineIndex: number;
   title: string;
@@ -108,9 +130,12 @@ function matchHeading(line: string): RawHeading | null {
     const m = line.match(pat);
     if (m) {
       const num = parseNumber(m[1]);
+      // Check for side-story bracket format: 第X章 【番外NN title】
+      const sideStoryTitle = extractSideStoryTitle(line.trim());
+      const title = sideStoryTitle ? `番外 ${sideStoryTitle}` : normalizeHeading(line);
       return {
         lineIndex: 0,
-        title: normalizeHeading(line),
+        title,
         type: 'chapter',
         number: num,
       };
@@ -255,6 +280,7 @@ export function parseChapters(text: string): ParseResult {
     return { volumes, chapters: [], hasVolumeStructure: true };
   }
 
+  // Flat chapters case: check for trailing side-stories to group
   const chapters: Chapter[] = [];
 
   if (preamble) {
@@ -267,6 +293,25 @@ export function parseChapters(text: string): ParseResult {
       title: seg.heading.title,
       content: seg.content,
     });
+  }
+
+  // Scan from end to find consecutive side-story chapters
+  let sideStoryStart = chapters.length;
+  while (sideStoryStart > 0 && isSideStoryChapter(chapters[sideStoryStart - 1].title)) {
+    sideStoryStart--;
+  }
+
+  // If there are trailing side-stories, split into 正文 + 番外 volumes
+  if (sideStoryStart < chapters.length && sideStoryStart > 0) {
+    const mainChapters = chapters.slice(0, sideStoryStart);
+    const sideStoryChapters = chapters.slice(sideStoryStart);
+
+    const volumes: Volume[] = [
+      { id: 'vol-main', title: '正文', chapters: mainChapters },
+      { id: 'vol-sidestory', title: '番外', chapters: sideStoryChapters },
+    ];
+
+    return { volumes, chapters: [], hasVolumeStructure: true };
   }
 
   return { volumes: [], chapters, hasVolumeStructure: false };
