@@ -2,7 +2,6 @@ import { useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FileUpload } from '../components/file-upload';
 import { MetaEditorDialog } from '../components/meta-editor-dialog';
-import { CoverEditor } from '../components/cover-editor';
 import { ChapterTree } from '../components/chapter-tree';
 import { ChapterPreview } from '../components/chapter-preview';
 import { TextEditor } from '../components/text-editor';
@@ -146,14 +145,12 @@ export function TxtToEpubPage() {
                   <p className="text-xs text-secondary/60 mb-0.5">书籍信息</p>
                   <p className="text-sm font-medium text-primary truncate">{meta.title || '未设置书名'}</p>
                   <p className="text-xs text-secondary truncate">{meta.author || '佚名'}</p>
+                  {coverImage && (
+                    <p className="text-xs text-accent mt-1">✓ 已设置封面</p>
+                  )}
                 </button>
               </div>
 
-              <CoverEditor
-                title={meta.title}
-                author={meta.author}
-                onCoverChange={setCoverImage}
-              />
               <ExportButton meta={meta} result={parseResult} coverImage={coverImage} />
 
               {token && (
