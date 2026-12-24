@@ -81,8 +81,8 @@ export function BookDetailPage() {
     }
   };
 
-  if (loading) return <div className="text-center text-gray-400 py-20">加载中...</div>;
-  if (!book) return <div className="text-center text-gray-400 py-20">书籍不存在</div>;
+  if (loading) return <div className="text-center text-secondary py-20">加载中...</div>;
+  if (!book) return <div className="text-center text-secondary py-20">书籍不存在</div>;
 
   const canEdit = book.can_edit;
 
@@ -90,7 +90,7 @@ export function BookDetailPage() {
     <div className="max-w-4xl mx-auto px-6 py-6">
       <div className="flex gap-8">
         <div className="w-48 shrink-0">
-          <div className="aspect-[3/4] bg-gray-100 rounded-lg overflow-hidden">
+          <div className="aspect-[3/4] bg-raised rounded-lg overflow-hidden shadow-lg relative">
             <img
               src={`/api/books/${book.id}/cover`}
               alt={book.title}
@@ -102,7 +102,7 @@ export function BookDetailPage() {
                 if (fallback) fallback.style.display = 'flex';
               }}
             />
-            <div className="w-full h-full items-center justify-center text-gray-400 absolute inset-0" style={{ display: 'none' }}>
+            <div className="w-full h-full items-center justify-center text-border-light absolute inset-0" style={{ display: 'none' }}>
               <BookIcon size={64} />
             </div>
           </div>
@@ -114,57 +114,57 @@ export function BookDetailPage() {
               <input
                 value={editData.title}
                 onChange={(e) => setEditData({ ...editData, title: e.target.value })}
-                className="w-full border rounded px-3 py-2 text-lg font-bold"
+                className="w-full bg-raised border border-border rounded px-3 py-2 text-lg font-bold text-primary focus:outline-none focus:border-accent"
                 placeholder="书名"
               />
               <input
                 value={editData.author}
                 onChange={(e) => setEditData({ ...editData, author: e.target.value })}
-                className="w-full border rounded px-3 py-2 text-sm"
+                className="w-full bg-raised border border-border rounded px-3 py-2 text-sm text-primary focus:outline-none focus:border-accent"
                 placeholder="作者"
               />
               <input
                 value={editData.publisher}
                 onChange={(e) => setEditData({ ...editData, publisher: e.target.value })}
-                className="w-full border rounded px-3 py-2 text-sm"
+                className="w-full bg-raised border border-border rounded px-3 py-2 text-sm text-primary focus:outline-none focus:border-accent"
                 placeholder="出版社"
               />
               <textarea
                 value={editData.description}
                 onChange={(e) => setEditData({ ...editData, description: e.target.value })}
-                className="w-full border rounded px-3 py-2 text-sm h-24"
+                className="w-full bg-raised border border-border rounded px-3 py-2 text-sm h-24 text-primary focus:outline-none focus:border-accent"
                 placeholder="简介"
               />
               <div className="flex gap-2">
-                <button onClick={handleSaveEdit} className="bg-blue-600 text-white px-4 py-1.5 rounded text-sm">保存</button>
-                <button onClick={() => setEditing(false)} className="border px-4 py-1.5 rounded text-sm">取消</button>
+                <button onClick={handleSaveEdit} className="btn-primary">保存</button>
+                <button onClick={() => setEditing(false)} className="btn-ghost">取消</button>
               </div>
             </div>
           ) : (
             <>
-              <h1 className="text-2xl font-bold text-gray-800">{book.title}</h1>
-              <p className="text-gray-600 mt-1">{book.author}</p>
-              {book.publisher && <p className="text-sm text-gray-500 mt-1">{book.publisher}</p>}
+              <h1 className="text-2xl font-bold text-primary">{book.title}</h1>
+              <p className="text-secondary mt-1">{book.author}</p>
+              {book.publisher && <p className="text-sm text-secondary mt-1">{book.publisher}</p>}
 
               <div className="flex items-center gap-3 mt-4 flex-wrap">
                 <Link
                   to={`/book/${book.id}/read`}
-                  className="bg-blue-600 text-white px-6 py-2 rounded-lg text-sm font-medium hover:bg-blue-700"
+                  className="bg-accent text-bg px-6 py-2 rounded-lg text-sm font-medium hover:bg-accent-hover transition-colors"
                 >
                   开始阅读
                 </Link>
                 <button
                   onClick={() => handleDownload(book.file_format)}
-                  className="border border-gray-300 px-4 py-2 rounded-lg text-sm hover:bg-gray-50"
+                  className="border border-border px-4 py-2 rounded-lg text-sm text-secondary hover:text-primary hover:border-border-light transition-colors"
                 >
                   下载 {book.file_format.toUpperCase()}
                 </button>
                 {canEdit && (
                   <>
-                    <button onClick={() => { setEditing(true); setEditData({ title: book.title, author: book.author, publisher: book.publisher || '', description: book.description || '', language: book.language, isbn: book.isbn || '' }); }} className="text-sm text-gray-500 hover:text-blue-600">
+                    <button onClick={() => { setEditing(true); setEditData({ title: book.title, author: book.author, publisher: book.publisher || '', description: book.description || '', language: book.language, isbn: book.isbn || '' }); }} className="text-sm text-secondary hover:text-accent transition-colors">
                       编辑
                     </button>
-                    <button onClick={handleDelete} className="text-sm text-red-500 hover:text-red-700">
+                    <button onClick={handleDelete} className="text-sm text-danger hover:text-danger-hover transition-colors">
                       删除
                     </button>
                   </>
@@ -172,19 +172,19 @@ export function BookDetailPage() {
               </div>
 
               {book.description && (
-                <p className="text-sm text-gray-600 mt-4 leading-relaxed">{book.description}</p>
+                <p className="text-sm text-secondary mt-4 leading-relaxed">{book.description}</p>
               )}
 
               <div className="flex flex-wrap gap-2 mt-4">
                 {book.categories.map((c) => (
-                  <span key={c.id} className="text-xs bg-blue-50 text-blue-600 px-2 py-1 rounded">{c.name}</span>
+                  <span key={c.id} className="text-xs bg-accent/10 text-accent px-2 py-1 rounded">{c.name}</span>
                 ))}
                 {book.tags.map((t) => (
-                  <span key={t.id} className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded">#{t.name}</span>
+                  <span key={t.id} className="text-xs bg-raised text-secondary px-2 py-1 rounded">#{t.name}</span>
                 ))}
               </div>
 
-              <div className="text-xs text-gray-400 mt-4 space-x-4">
+              <div className="text-xs text-secondary mt-4 space-x-4">
                 <span>格式: {book.file_format.toUpperCase()}</span>
                 <span>大小: {(book.file_size / 1024 / 1024).toFixed(2)} MB</span>
                 <span>语言: {book.language}</span>
@@ -196,8 +196,8 @@ export function BookDetailPage() {
       </div>
 
       {book.chapters.length > 0 && (
-        <div className="mt-8 border-t pt-6">
-          <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3">
+        <div className="mt-8 border-t border-border pt-6">
+          <h3 className="text-sm font-semibold text-secondary mb-3 tracking-wide">
             目录 ({book.chapters.length} 章)
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-1 gap-x-4">
@@ -205,11 +205,11 @@ export function BookDetailPage() {
               <Link
                 key={ch.id}
                 to={`/book/${book.id}/read?chapter=${ch.id}`}
-                className={`text-sm py-1.5 px-2 rounded hover:bg-gray-50 truncate block ${
-                  ch.level === 1 ? 'font-semibold text-gray-800 sm:col-span-2' :
-                  ch.level === 2 ? 'text-gray-600 pl-6' :
-                  'text-gray-500 pl-6'
-                } hover:text-blue-600`}
+                className={`text-sm py-1.5 px-2 rounded hover:bg-raised truncate block transition-colors ${
+                  ch.level === 1 ? 'font-semibold text-primary sm:col-span-2' :
+                  ch.level === 2 ? 'text-secondary pl-6' :
+                  'text-secondary pl-6'
+                } hover:text-accent`}
               >
                 {ch.title}
               </Link>

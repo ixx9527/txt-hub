@@ -35,8 +35,8 @@ export function ExportButton({ meta, result, coverImage }: Props) {
     <button
       className={`w-full py-2 px-4 rounded-lg text-sm font-medium transition-colors ${
         disabled
-          ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
-          : 'bg-slate-600 text-white hover:bg-slate-700 active:bg-slate-800'
+          ? 'bg-border text-secondary/50 cursor-not-allowed'
+          : 'bg-raised text-primary border border-border hover:border-border-light hover:text-accent'
       }`}
       disabled={disabled || exporting}
       onClick={handleExport}

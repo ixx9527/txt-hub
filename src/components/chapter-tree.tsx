@@ -100,7 +100,7 @@ export function ChapterTree({ result, selectedId, onSelect }: Props) {
             return (
               <div
                 key={item.volume!.id}
-                className="px-2 text-xs font-semibold text-gray-500 uppercase tracking-wider absolute left-0 right-0 flex items-center"
+                className="px-2 text-xs font-semibold text-secondary/70 tracking-wider absolute left-0 right-0 flex items-center"
                 style={{ top, height: item.height }}
               >
                 {item.volume!.title}
@@ -112,7 +112,7 @@ export function ChapterTree({ result, selectedId, onSelect }: Props) {
             <button
               key={ch.id}
               className={`w-full text-left px-2 rounded text-sm truncate transition-colors absolute left-0 right-0 flex items-center ${
-                item.selected ? 'bg-blue-100 text-blue-800' : 'text-gray-700 hover:bg-gray-100'
+                item.selected ? 'bg-accent/15 text-accent' : 'text-secondary hover:bg-border/50 hover:text-primary'
               }`}
               style={{ top, height: item.height }}
               onClick={() => onSelect(ch)}

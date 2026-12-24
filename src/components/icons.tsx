@@ -65,7 +65,7 @@ export function ArrowLeftIcon({ size = 20, color = 'currentColor' }: { size?: nu
 
 export function LogoIcon({ size = 28 }: { size?: number }) {
   return (
-    <svg style={s(size)} viewBox="0 0 24 24" fill="none" stroke="var(--animal-primary-color)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+    <svg style={s(size)} viewBox="0 0 24 24" fill="none" stroke="#c9a24a" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
       <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
       <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
       <path d="M8 7h8" />

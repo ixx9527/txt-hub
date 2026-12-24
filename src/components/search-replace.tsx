@@ -41,17 +41,17 @@ export function SearchReplace({ parseResult, onUpdateChapter, onClose }: Props) 
   };
 
   return (
-    <div className="flex items-center gap-2 px-4 py-2 bg-gray-50 border-b border-gray-200 text-sm shrink-0 flex-wrap">
+    <div className="flex items-center gap-2 px-4 py-2 bg-raised border-b border-border text-sm shrink-0 flex-wrap">
       <div className="flex items-center gap-1.5">
         <input
           type="text"
           value={searchText}
           onChange={(e) => setSearchText(e.target.value)}
           placeholder="搜索..."
-          className="px-2 py-1 border border-gray-300 rounded text-sm w-40 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+          className="px-2 py-1 bg-surface border border-border rounded text-sm w-40 text-primary focus:outline-none focus:border-accent transition-colors"
         />
         {searchText && (
-          <span className="text-xs text-gray-400 whitespace-nowrap">
+          <span className="text-xs text-secondary/60 whitespace-nowrap">
             {matchCount} 处匹配
           </span>
         )}
@@ -64,12 +64,12 @@ export function SearchReplace({ parseResult, onUpdateChapter, onClose }: Props) 
             value={replaceText}
             onChange={(e) => setReplaceText(e.target.value)}
             placeholder="替换为..."
-            className="px-2 py-1 border border-gray-300 rounded text-sm w-40 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+            className="px-2 py-1 bg-surface border border-border rounded text-sm w-40 text-primary focus:outline-none focus:border-accent transition-colors"
           />
           <button
             onClick={handleReplaceAll}
             disabled={!searchText || matchCount === 0}
-            className="px-2 py-1 text-xs rounded bg-blue-50 text-blue-700 hover:bg-blue-100 disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
+            className="px-2 py-1 text-xs rounded bg-accent/15 text-accent hover:bg-accent/25 disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap transition-colors"
           >
             全部替换
           </button>
@@ -78,14 +78,14 @@ export function SearchReplace({ parseResult, onUpdateChapter, onClose }: Props) 
 
       <button
         onClick={() => setShowReplace(!showReplace)}
-        className="px-2 py-1 text-xs rounded text-gray-500 hover:bg-gray-200 whitespace-nowrap"
+        className="px-2 py-1 text-xs rounded text-secondary hover:bg-border transition-colors whitespace-nowrap"
       >
         {showReplace ? '收起替换' : '展开替换'}
       </button>
 
       <button
         onClick={onClose}
-        className="ml-auto p-1 text-gray-400 hover:text-gray-600"
+        className="ml-auto p-1 text-secondary hover:text-primary transition-colors"
         title="关闭"
       >
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

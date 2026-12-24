@@ -25,12 +25,12 @@ export function TagInput({ tags, onChange }: TagInputProps) {
       {tags.map((tag) => (
         <span
           key={tag}
-          className="inline-flex items-center gap-1 bg-gray-100 text-gray-600 text-xs px-2 py-0.5 rounded"
+          className="inline-flex items-center gap-1 bg-raised text-secondary text-xs px-2 py-0.5 rounded"
         >
           #{tag}
           <button
             onClick={() => removeTag(tag)}
-            className="text-gray-400 hover:text-red-500"
+            className="text-secondary/60 hover:text-danger transition-colors"
           >
             ×
           </button>
@@ -47,7 +47,7 @@ export function TagInput({ tags, onChange }: TagInputProps) {
           }
         }}
         placeholder="添加标签..."
-        className="text-xs border-none outline-none bg-transparent w-20 py-0.5"
+        className="text-xs border-none outline-none bg-transparent w-20 py-0.5 text-primary"
       />
     </div>
   );

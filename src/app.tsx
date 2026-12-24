@@ -27,7 +27,7 @@ function AppContent() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-gray-400">
+      <div className="min-h-screen flex items-center justify-center text-secondary">
         加载中...
       </div>
     );
@@ -41,7 +41,7 @@ function AppContent() {
           <Route
             path="*"
             element={
-              <div className="min-h-screen flex flex-col bg-gray-50">
+              <div className="min-h-screen flex flex-col bg-bg">
                 <Navbar />
                 <div className="flex-1 flex flex-col overflow-hidden">
                   <Routes>

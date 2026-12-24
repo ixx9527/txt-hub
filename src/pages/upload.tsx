@@ -46,9 +46,9 @@ export function UploadPage() {
 
   return (
     <div className="max-w-lg mx-auto px-6 py-10">
-      <h2 className="text-xl font-bold mb-6">上传书籍</h2>
+      <h2 className="text-xl font-bold mb-6 text-primary">上传书籍</h2>
 
-      {error && <div className="bg-red-50 text-red-600 text-sm p-3 rounded mb-4">{error}</div>}
+      {error && <div className="bg-danger/10 border border-danger/20 text-danger text-sm p-3 rounded mb-4">{error}</div>}
 
       <div
         onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
@@ -56,7 +56,7 @@ export function UploadPage() {
         onDrop={handleDrop}
         onClick={() => inputRef.current?.click()}
         className={`border-2 border-dashed rounded-lg p-12 text-center cursor-pointer transition-colors ${
-          dragging ? 'border-blue-400 bg-blue-50' : 'border-gray-300 hover:border-gray-400'
+          dragging ? 'border-accent bg-accent/5' : 'border-border hover:border-border-light'
         }`}
       >
         <input
@@ -69,16 +69,16 @@ export function UploadPage() {
           }}
           className="hidden"
         />
-        <div className="text-gray-400 mb-4 flex justify-center"><UploadIcon size={48} /></div>
+        <div className="text-secondary mb-4 flex justify-center"><UploadIcon size={48} /></div>
         {file ? (
           <div>
-            <p className="font-medium text-gray-700">{file.name}</p>
-            <p className="text-sm text-gray-500 mt-1">{(file.size / 1024 / 1024).toFixed(2)} MB</p>
+            <p className="font-medium text-primary">{file.name}</p>
+            <p className="text-sm text-secondary mt-1">{(file.size / 1024 / 1024).toFixed(2)} MB</p>
           </div>
         ) : (
           <div>
-            <p className="text-gray-600">拖拽文件到此处，或点击选择</p>
-            <p className="text-sm text-gray-400 mt-1">支持 EPUB、TXT 格式，最大 100MB</p>
+            <p className="text-secondary">拖拽文件到此处，或点击选择</p>
+            <p className="text-sm text-secondary/60 mt-1">支持 EPUB、TXT 格式，最大 100MB</p>
           </div>
         )}
       </div>
@@ -87,7 +87,7 @@ export function UploadPage() {
         <button
           onClick={handleUpload}
           disabled={uploading}
-          className="w-full mt-4 bg-blue-600 text-white rounded-lg py-2.5 text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
+          className="w-full mt-4 btn-primary py-2.5"
         >
           {uploading ? '上传中...' : '上传'}
         </button>

@@ -26,10 +26,10 @@ export function CategoryTree({ selectedId, onSelect }: CategoryTreeProps) {
     <div key={cat.id}>
       <button
         onClick={() => onSelect(selectedId === cat.id ? null : cat.id)}
-        className={`block w-full text-left text-sm py-1 px-2 rounded truncate ${
+        className={`block w-full text-left text-sm py-1 px-2 rounded truncate transition-colors ${
           selectedId === cat.id
-            ? 'bg-blue-100 text-blue-700 font-medium'
-            : 'hover:bg-gray-100 text-gray-600'
+            ? 'bg-accent/15 text-accent font-medium'
+            : 'hover:bg-raised text-secondary'
         }`}
         style={{ paddingLeft: `${depth * 12 + 8}px` }}
       >
@@ -46,8 +46,8 @@ export function CategoryTree({ selectedId, onSelect }: CategoryTreeProps) {
     <div>
       <button
         onClick={() => onSelect(null)}
-        className={`block w-full text-left text-sm py-1 px-2 rounded mb-1 ${
-          selectedId === null ? 'bg-blue-100 text-blue-700 font-medium' : 'hover:bg-gray-100 text-gray-600'
+        className={`block w-full text-left text-sm py-1 px-2 rounded mb-1 transition-colors ${
+          selectedId === null ? 'bg-accent/15 text-accent font-medium' : 'hover:bg-raised text-secondary'
         }`}
       >
         全部分类

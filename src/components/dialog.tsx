@@ -53,11 +53,11 @@ export function DialogProvider({ children }: { children: ReactNode }) {
   };
 
   const typeStyles = {
-    info: { icon: '💬', bg: 'bg-blue-50', border: 'border-blue-200', btnBg: 'bg-blue-600' },
-    success: { icon: '✓', bg: 'bg-green-50', border: 'border-green-200', btnBg: 'bg-green-600' },
-    error: { icon: '✕', bg: 'bg-red-50', border: 'border-red-200', btnBg: 'bg-red-600' },
-    warning: { icon: '⚠', bg: 'bg-yellow-50', border: 'border-yellow-200', btnBg: 'bg-yellow-600' },
-    confirm: { icon: '?', bg: 'bg-gray-50', border: 'border-gray-200', btnBg: 'bg-blue-600' },
+    info: { icon: '💬', accent: '#6b9bd2', btnBg: '#6b9bd2' },
+    success: { icon: '✓', accent: '#5a9e6f', btnBg: '#5a9e6f' },
+    error: { icon: '✕', accent: '#c45050', btnBg: '#c45050' },
+    warning: { icon: '⚠', accent: '#c9a24a', btnBg: '#c9a24a' },
+    confirm: { icon: '?', accent: '#c9a24a', btnBg: '#c9a24a' },
   };
 
   const type = dialog.options.type || 'info';
@@ -68,31 +68,32 @@ export function DialogProvider({ children }: { children: ReactNode }) {
       {children}
       {dialog.open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={handleCancel} />
-          <div className={`relative ${style.bg} border-2 ${style.border} rounded-xl shadow-2xl max-w-md w-full p-6 animate-in fade-in zoom-in duration-200`}>
+          <div className="absolute inset-0 bg-overlay/60 backdrop-blur-sm" onClick={handleCancel} />
+          <div className="relative bg-surface border border-border rounded-xl shadow-2xl max-w-md w-full p-6">
             <div className="flex items-start gap-4">
-              <div className={`w-10 h-10 rounded-full ${style.btnBg} text-white flex items-center justify-center text-lg font-bold shrink-0`}>
+              <div className="w-10 h-10 rounded-full flex items-center justify-center text-lg font-bold shrink-0 text-bg" style={{ backgroundColor: style.btnBg }}>
                 {style.icon}
               </div>
               <div className="flex-1 min-w-0">
                 {dialog.options.title && (
-                  <h3 className="text-lg font-semibold text-gray-800 mb-2">{dialog.options.title}</h3>
+                  <h3 className="text-lg font-semibold text-primary mb-2">{dialog.options.title}</h3>
                 )}
-                <p className="text-sm text-gray-600 leading-relaxed">{dialog.options.message}</p>
+                <p className="text-sm text-secondary leading-relaxed">{dialog.options.message}</p>
               </div>
             </div>
             <div className="flex justify-end gap-3 mt-6">
               {dialog.options.cancelText !== '' && (
                 <button
                   onClick={handleCancel}
-                  className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+                  className="px-4 py-2 text-sm font-medium text-secondary bg-raised border border-border rounded-lg hover:border-border-light transition-colors"
                 >
                   {dialog.options.cancelText || '取消'}
                 </button>
               )}
               <button
                 onClick={handleConfirm}
-                className={`px-4 py-2 text-sm font-medium text-white ${style.btnBg} rounded-lg hover:opacity-90 transition-opacity`}
+                className="px-4 py-2 text-sm font-medium text-bg rounded-lg hover:opacity-90 transition-opacity"
+                style={{ backgroundColor: style.btnBg }}
               >
                 {dialog.options.confirmText || '确定'}
               </button>

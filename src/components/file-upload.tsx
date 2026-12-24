@@ -33,15 +33,7 @@ export function FileUpload({ onFileLoaded, onClear }: Props) {
     setDragging(true);
   }, []);
 
-  const onDragLeave = useCallback(() => setDragging(false), []);
-
-  const onChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      if (file) handleFile(file);
-    },
-    [handleFile],
-  );
+  const onDragLeave = () => setDragging(false);
 
   const handleClear = useCallback(
     (e: React.MouseEvent) => {
@@ -56,7 +48,7 @@ export function FileUpload({ onFileLoaded, onClear }: Props) {
   return (
     <div
       className={`border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors ${
-        dragging ? 'border-blue-500 bg-blue-50' : 'border-gray-300 hover:border-gray-400'
+        dragging ? 'border-accent bg-accent/5' : 'border-border hover:border-border-light'
       }`}
       onDrop={onDrop}
       onDragOver={onDragOver}
@@ -68,16 +60,19 @@ export function FileUpload({ onFileLoaded, onClear }: Props) {
         type="file"
         accept=".txt"
         className="hidden"
-        onChange={onChange}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) handleFile(file);
+        }}
       />
       {fileName ? (
         <div className="flex items-center justify-center gap-2">
           <div>
-            <p className="text-sm text-gray-500">已选择文件</p>
-            <p className="mt-1 font-medium text-gray-800">{fileName}</p>
+            <p className="text-sm text-secondary">已选择文件</p>
+            <p className="mt-1 font-medium text-primary">{fileName}</p>
           </div>
           <button
-            className="p-1.5 rounded text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors"
+            className="p-1.5 rounded text-secondary hover:text-danger hover:bg-danger/10 transition-colors"
             onClick={handleClear}
             title="清除已选文件"
           >
@@ -88,8 +83,8 @@ export function FileUpload({ onFileLoaded, onClear }: Props) {
         </div>
       ) : (
         <div>
-          <p className="text-gray-500">拖拽 TXT 文件到此处，或点击选择</p>
-          <p className="mt-1 text-xs text-gray-400">支持自动编码检测</p>
+          <p className="text-secondary">拖拽 TXT 文件到此处，或点击选择</p>
+          <p className="mt-1 text-xs text-secondary/60">支持自动编码检测</p>
         </div>
       )}
     </div>

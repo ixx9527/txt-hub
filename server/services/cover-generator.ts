@@ -183,7 +183,7 @@ export async function generateAICover(
   const prompt = `设计一张书籍封面平面图，书名《${safeTitle}》，作者：${safeAuthor}${styleHint}。要求：纯平面封面设计，画面铺满整个图片区域，不要展示书本实物或样机效果，不要留白边，竖版构图，画面精美有艺术感，书名文字清晰醒目，整体风格协调统一，高质量印刷品质。`;
 
   const body = {
-    model: 'qwen-image-2.0-pro',
+    model: 'qwen-image-3.0-pro',
     input: {
       messages: [{ role: 'user', content: [{ text: prompt }] }],
     },

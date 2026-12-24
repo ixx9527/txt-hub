@@ -19,7 +19,7 @@ export function TextEditor({ value, onChange }: Props) {
       ref={ref}
       defaultValue={value}
       onChange={(e) => onChange(e.target.value)}
-      className="w-full h-full p-4 text-sm text-gray-700 leading-7 indent-8 resize-none outline-none font-serif bg-white"
+      className="w-full h-full p-4 text-sm text-primary leading-7 indent-8 resize-none outline-none bg-bg"
       spellCheck={false}
     />
   );

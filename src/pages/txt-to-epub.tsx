@@ -124,12 +124,12 @@ export function TxtToEpubPage() {
   return (
     <div className="flex flex-1 overflow-hidden">
       {/* Left sidebar */}
-      <aside className="w-80 border-r border-gray-200 bg-white flex flex-col overflow-y-auto shrink-0">
+      <aside className="w-80 border-r border-border bg-surface flex flex-col overflow-y-auto shrink-0">
         <div className="p-4 space-y-5">
           <FileUpload onFileLoaded={handleFileLoaded} onClear={handleClear} />
 
           {encoding && parseResult && (
-            <p className="text-xs text-gray-400">
+            <p className="text-xs text-secondary/60">
               编码: {encoding} | {chapterCount} 个章节
             </p>
           )}
@@ -148,7 +148,7 @@ export function TxtToEpubPage() {
                 <button
                   onClick={handleExportAndUpload}
                   disabled={uploading || !coverImage}
-                  className="w-full py-2 px-4 rounded-lg text-sm font-medium transition-colors bg-green-600 text-white hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
+                  className="w-full py-2 px-4 rounded-lg text-sm font-medium transition-colors bg-emerald-600 text-white hover:bg-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
                 >
                   <UploadIcon size={16} />
                   {uploading ? '正在上传...' : '导出并上传到书库'}
@@ -162,13 +162,13 @@ export function TxtToEpubPage() {
       {/* Main content */}
       <div className="flex flex-1 overflow-hidden">
         {processing ? (
-          <div className="flex-1 flex items-center justify-center text-gray-400">
+          <div className="flex-1 flex items-center justify-center text-secondary">
             <div className="text-center">
-              <svg className="mx-auto h-10 w-10 animate-spin text-blue-500" viewBox="0 0 24 24" fill="none">
+              <svg className="mx-auto h-10 w-10 animate-spin text-accent" viewBox="0 0 24 24" fill="none">
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
               </svg>
-              <p className="mt-4 text-sm text-gray-500">
+              <p className="mt-4 text-sm text-secondary">
                 {parseStep === 'detecting' && '正在检测编码...'}
                 {parseStep === 'trimming' && '正在清洗文本...'}
                 {parseStep === 'parsing' && '正在解析章节...'}
@@ -178,8 +178,8 @@ export function TxtToEpubPage() {
           </div>
         ) : parseResult ? (
           <>
-            <div className="w-56 border-r border-gray-200 bg-gray-50 overflow-y-auto p-3 shrink-0">
-              <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+            <div className="w-56 border-r border-border bg-raised overflow-y-auto p-3 shrink-0">
+              <h3 className="text-xs font-semibold text-secondary mb-2 tracking-wide">
                 章节目录
               </h3>
               <ChapterTree
@@ -190,16 +190,16 @@ export function TxtToEpubPage() {
             </div>
             <div className="flex-1 flex flex-col overflow-hidden">
               {/* Toolbar */}
-              <div className="flex items-center gap-2 px-4 py-2 border-b border-gray-200 bg-white shrink-0">
-                <h2 className="text-sm font-semibold text-gray-700 truncate mr-auto">
+              <div className="flex items-center gap-2 px-4 py-2 border-b border-border bg-surface shrink-0">
+                <h2 className="text-sm font-semibold text-primary truncate mr-auto">
                   {selectedChapter?.title || '选择章节'}
                 </h2>
                 <button
                   onClick={() => { setEditing(!editing); setShowSearch(false); }}
                   className={`px-3 py-1 text-xs rounded transition-colors ${
                     editing
-                      ? 'bg-blue-100 text-blue-700'
-                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                      ? 'bg-accent/15 text-accent'
+                      : 'bg-raised text-secondary hover:text-primary'
                   }`}
                 >
                   {editing ? '编辑中' : '编辑'}
@@ -208,8 +208,8 @@ export function TxtToEpubPage() {
                   onClick={() => setShowSearch(!showSearch)}
                   className={`px-3 py-1 text-xs rounded transition-colors ${
                     showSearch
-                      ? 'bg-blue-100 text-blue-700'
-                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                      ? 'bg-accent/15 text-accent'
+                      : 'bg-raised text-secondary hover:text-primary'
                   }`}
                 >
                   搜索/替换
@@ -237,7 +237,7 @@ export function TxtToEpubPage() {
                     <ChapterPreview chapter={selectedChapter} />
                   )
                 ) : (
-                  <div className="flex items-center justify-center h-full text-gray-400 text-sm">
+                  <div className="flex items-center justify-center h-full text-secondary text-sm">
                     选择一个章节以{editing ? '编辑' : '预览'}内容
                   </div>
                 )}
@@ -245,7 +245,7 @@ export function TxtToEpubPage() {
             </div>
           </>
         ) : (
-          <div className="flex-1 flex items-center justify-center text-gray-400">
+          <div className="flex-1 flex items-center justify-center text-secondary">
             <div className="text-center">
               <UploadIcon size={48} />
               <p className="mt-4">上传 TXT 文件开始转换</p>
