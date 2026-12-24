@@ -38,7 +38,9 @@ function buildPrompt(title: string, author: string, style?: string): string {
   const safeTitle = sanitize(title);
   const safeAuthor = sanitize(author);
   const styleHint = style ? sanitize(style) : '';
-  return `设计一张书籍封面，竖版构图，画面铺满不留白边，纯平面设计（不要书本实物或样机效果）。
+  return `设计一张书籍封面，竖版构图，画面铺满不留白边。
+
+重要：这是一张纯平面封面设计图，不是书本实物照片。画面中不能出现任何书本立体效果、书脊、书页、阴影投射、桌面、背景环境。整个图片就是一张平面封面，四边到边，没有任何留白。
 
 【主视觉插画——画面核心】
 画面中央占据约一半面积的是主视觉插画，主题是：以"${safeTitle}"为核心意象，${styleHint ? `风格为${styleHint}，` : ''}绘制一幅具有象征意义的主题插画。插画应体现书名的核心意境，构图饱满，细节精致，风格统一。

@@ -84,8 +84,8 @@ app.post('/api/generate-cover', aiLimiter, aiHourLimiter, async (req, res) => {
     return;
   }
 
-  const { title, author, style } = req.body as {
-    title?: string; author?: string; style?: string;
+  const { title, author, style, prompt: clientPrompt } = req.body as {
+    title?: string; author?: string; style?: string; prompt?: string;
   };
 
   if (!title || typeof title !== 'string' || title.length > 100) {
@@ -100,14 +100,18 @@ app.post('/api/generate-cover', aiLimiter, aiHourLimiter, async (req, res) => {
     res.status(400).json({ error: '风格描述不超过500字' });
     return;
   }
+  if (clientPrompt && typeof clientPrompt === 'string' && clientPrompt.length > 3000) {
+    res.status(400).json({ error: '提示词不超过3000字' });
+    return;
+  }
 
-  const prompt = buildPrompt(title, author || '佚名', style);
+  const prompt = clientPrompt || buildPrompt(title, author || '佚名', style);
 
   activeRequests++;
   try {
     const imageUrl = await callDashScope(prompt);
     const base64 = await downloadImage(imageUrl);
-    res.json({ image: base64, mimeType: 'image/png' });
+    res.json({ image: base64, mimeType: 'image/png', prompt });
   } catch (err) {
     console.error('Generate cover error:', err);
     const message = err instanceof Error ? err.message : '生成失败';
@@ -130,7 +134,9 @@ function buildPrompt(title: string, author: string, style?: string): string {
   const safeTitle = sanitizeInput(title);
   const safeAuthor = sanitizeInput(author);
   const styleHint = style ? sanitizeInput(style) : '';
-  return `设计一张书籍封面，竖版构图，画面铺满不留白边，纯平面设计（不要书本实物或样机效果）。
+  return `设计一张书籍封面，竖版构图，画面铺满不留白边。
+
+重要：这是一张纯平面封面设计图，不是书本实物照片。画面中不能出现任何书本立体效果、书脊、书页、阴影投射、桌面、背景环境。整个图片就是一张平面封面，四边到边，没有任何留白。
 
 【主视觉插画——画面核心】
 画面中央占据约一半面积的是主视觉插画，主题是：以"${safeTitle}"为核心意象，${styleHint ? `风格为${styleHint}，` : ''}绘制一幅具有象征意义的主题插画。插画应体现书名的核心意境，构图饱满，细节精致，风格统一。
@@ -166,7 +172,7 @@ async function callDashScope(prompt: string): Promise<string> {
       prompt_extend: true,
       watermark: false,
       negative_prompt:
-        '低分辨率，低画质，模糊，变形，扭曲，文字错误，文字模糊，构图混乱，过度饱和，蜡像感，书本实物，立体书，样机，mockup，白边，留白，花哨边框，过多颜色，渐变彩虹色，涂鸦风格，手写字体，杂乱排版，文字堆叠，无衬线标题字，装饰过多',
+        '低分辨率，低画质，模糊，变形，扭曲，文字错误，文字模糊，构图混乱，过度饱和，蜡像感，书本实物，立体书，样机，mockup，3D渲染，书脊，书页，书本阴影，桌面，背景环境，白边，留白，画框，花哨边框，过多颜色，渐变彩虹色，涂鸦风格，手写字体，杂乱排版，文字堆叠，无衬线标题字，装饰过多',
     },
   };
 
