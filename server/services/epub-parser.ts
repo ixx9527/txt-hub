@@ -37,7 +37,9 @@ function stripHtml(html: string): string {
 
 function extractTextFromHtml(html: string): string {
   // Convert <p> and <br> to newlines, strip other tags
-  let text = html
+  const text = html
+    .replace(/<head[\s\S]*?<\/head>/gi, '')
+    .replace(/<title[\s\S]*?<\/title>/gi, '')
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<\/p>\s*<p[^>]*>/gi, '\n')
     .replace(/<\/div>\s*<div[^>]*>/gi, '\n')
@@ -53,6 +55,7 @@ function extractTextFromHtml(html: string): string {
     .replace(/&quot;/g, '"')
     .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(parseInt(n)))
     .replace(/[ \t]+/g, ' ')
+    .replace(/\r\n?/g, '\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
   return text;
@@ -95,17 +98,30 @@ export async function parseEpub(filePath: string, format: string, originalName?:
     chapters: [],
   };
 
-  // Extract cover image - handle both attribute orderings
-  const coverMatch = opfContent.match(/properties="cover-image"[^>]*href="([^"]+)"/)
-    || opfContent.match(/href="([^"]+)"[^>]*properties="cover-image"/)
-    || opfContent.match(/<meta[^>]*name="cover"[^>]*content="([^"]+)"/);
-  if (coverMatch) {
-    let coverHref = coverMatch[1];
-    // If it's an id reference, resolve it
-    if (!coverHref.includes('.')) {
-      const idMatch = opfContent.match(new RegExp(`id="${coverHref}"[^>]*href="([^"]+)"`));
-      if (idMatch) coverHref = idMatch[1];
+  // Build manifest map — attribute order varies between EPUB producers
+  const manifestMap = new Map<string, string>();
+  let coverHref: string | null = null;
+  const itemRegex = /<item\s+([^>]*?)\/?>/g;
+  let itemMatch;
+  while ((itemMatch = itemRegex.exec(opfContent)) !== null) {
+    const attrs = itemMatch[1];
+    const id = attrs.match(/\bid="([^"]+)"/)?.[1];
+    const href = attrs.match(/\bhref="([^"]+)"/)?.[1];
+    if (!id || !href) continue;
+    manifestMap.set(id, href);
+    if (/\bproperties="[^"]*cover-image[^"]*"/.test(attrs)) coverHref = href;
+  }
+
+  // EPUB 2 cover: <meta name="cover" content="<manifest id>"/>
+  if (!coverHref) {
+    const coverMeta = opfContent.match(/<meta[^>]*name="cover"[^>]*content="([^"]+)"/);
+    if (coverMeta) {
+      const ref = coverMeta[1];
+      coverHref = manifestMap.get(ref) ?? (ref.includes('.') ? ref : null);
     }
+  }
+
+  if (coverHref) {
     const coverFullPath = opfDir ? `${opfDir}/${coverHref}` : coverHref;
     const coverFile = zip.file(coverFullPath);
     if (coverFile) {
@@ -130,14 +146,6 @@ export async function parseEpub(filePath: string, format: string, originalName?:
     if (idrefMatch) spineItems.push(idrefMatch[1]);
   }
 
-  // Build manifest map
-  const manifestMap = new Map<string, string>();
-  const itemRegex = /<item\s+id="([^"]+)"[^>]*href="([^"]+)"[^>]*media-type="([^"]+)"/g;
-  let itemMatch;
-  while ((itemMatch = itemRegex.exec(opfContent)) !== null) {
-    manifestMap.set(itemMatch[1], itemMatch[2]);
-  }
-
   // Extract chapters in spine order
   for (const idref of spineItems) {
     const href = manifestMap.get(idref);
@@ -151,9 +159,13 @@ export async function parseEpub(filePath: string, format: string, originalName?:
     const content = extractTextFromHtml(xhtml);
     if (!content.trim()) continue;
 
-    // Try to extract title from <h1>-<h6> or <title>
+    // Try <h1>-<h6>, then <title>, then first non-empty content line
     const titleMatch = xhtml.match(/<h[1-6][^>]*>([\s\S]*?)<\/h[1-6]>/i);
-    const title = titleMatch ? stripHtml(titleMatch[1]) : path.basename(href, path.extname(href));
+    const headTitleMatch = xhtml.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+    let title = titleMatch ? stripHtml(titleMatch[1]) : '';
+    if (!title && headTitleMatch) title = stripHtml(headTitleMatch[1]);
+    if (!title) title = (content.split('\n').find((line) => line.trim()) ?? '').trim().slice(0, 50);
+    if (!title) title = path.basename(href, path.extname(href));
 
     meta.chapters.push({
       id: idref,
