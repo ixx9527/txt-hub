@@ -66,6 +66,122 @@ function extractTag(xml: string, tag: string): string {
   return match ? stripHtml(match[1]) : '';
 }
 
+interface TocEntry {
+  title: string;
+  fullPath: string;
+  anchor: string | null;
+}
+
+function resolveZipPath(baseDir: string, href: string): string {
+  return path.posix.normalize(path.posix.join(baseDir, href));
+}
+
+// Read the navigation document (EPUB2 NCX or EPUB3 nav) into flat TOC entries.
+// Each navPoint/<a> pairs a label with a content src, so nesting flattens naturally.
+async function loadTocEntries(
+  zip: JSZip,
+  opfContent: string,
+  opfDir: string,
+  manifestMap: Map<string, string>,
+  navHref: string | null,
+): Promise<TocEntry[]> {
+  let tocHref: string | null = null;
+  const spineAttrs = opfContent.match(/<spine\b([^>]*)>/i)?.[1] ?? '';
+  const tocId = spineAttrs.match(/\btoc\s*=\s*"([^"]+)"/)?.[1];
+  if (tocId) tocHref = manifestMap.get(tocId) ?? null;
+  if (!tocHref) tocHref = navHref;
+  if (!tocHref) return [];
+
+  const tocPath = resolveZipPath(opfDir, tocHref);
+  const tocContent = await zip.file(tocPath)?.async('string');
+  if (!tocContent) return [];
+  const tocDir = path.posix.dirname(tocPath);
+
+  const raw: { title: string; src: string }[] = [];
+  if (/<navMap/i.test(tocContent)) {
+    const re = /<navLabel[^>]*>\s*<text[^>]*>([\s\S]*?)<\/text>\s*<\/navLabel>\s*<content\s+([^>]*?)\/?>/gi;
+    let m;
+    while ((m = re.exec(tocContent)) !== null) {
+      const src = m[2].match(/\bsrc\s*=\s*"([^"]+)"/)?.[1];
+      if (src) raw.push({ title: stripHtml(m[1]), src });
+    }
+  } else {
+    const navBlock =
+      tocContent.match(/<nav\b[^>]*epub:type="toc"[^>]*>([\s\S]*?)<\/nav>/i)?.[1] ??
+      tocContent.match(/<nav\b[^>]*>([\s\S]*?)<\/nav>/i)?.[1];
+    if (navBlock) {
+      const re = /<a\s+([^>]*)>([\s\S]*?)<\/a>/gi;
+      let m;
+      while ((m = re.exec(navBlock)) !== null) {
+        const href = m[1].match(/\bhref\s*=\s*"([^"]+)"/)?.[1];
+        if (href) raw.push({ title: stripHtml(m[2]), src: href });
+      }
+    }
+  }
+
+  const entries: TocEntry[] = [];
+  for (const { title, src } of raw) {
+    let decoded: string;
+    try {
+      decoded = decodeURIComponent(src);
+    } catch {
+      decoded = src;
+    }
+    const hashIdx = decoded.indexOf('#');
+    const filePart = hashIdx >= 0 ? decoded.slice(0, hashIdx) : decoded;
+    const anchor = hashIdx >= 0 && hashIdx < decoded.length - 1 ? decoded.slice(hashIdx + 1) : null;
+    if (!filePart) continue;
+    entries.push({ title: title.trim(), fullPath: resolveZipPath(tocDir, filePart), anchor });
+  }
+  return entries;
+}
+
+function findAnchorPos(xhtml: string, anchor: string): number {
+  const escaped = anchor.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const m = xhtml.match(new RegExp(`\\b(?:id|name)\\s*=\\s*"${escaped}"`));
+  if (!m || m.index === undefined) return -1;
+  return xhtml.lastIndexOf('<', m.index);
+}
+
+interface SplitPart {
+  title: string;
+  content: string;
+  anchor: string | null;
+}
+
+// Split one spine file at TOC anchor positions. Returns null when no anchor
+// matches, so the caller falls back to whole-file extraction.
+function splitByTocAnchors(xhtml: string, entries: TocEntry[]): SplitPart[] | null {
+  const located = entries
+    .map((entry) => ({ entry, pos: entry.anchor ? findAnchorPos(xhtml, entry.anchor) : 0 }))
+    .filter((x) => x.pos >= 0)
+    .sort((a, b) => a.pos - b.pos);
+  if (located.length === 0) return null;
+
+  const parts: SplitPart[] = [];
+
+  const firstPos = located[0].pos;
+  if (firstPos > 0) {
+    const prefix = xhtml.slice(0, firstPos);
+    // An in-book TOC page links to the anchors themselves; real front matter does not
+    const isTocPage = located.some(({ entry }) => entry.anchor && prefix.includes(`#${entry.anchor}"`));
+    if (!isTocPage) {
+      const content = extractTextFromHtml(prefix);
+      if (content.trim()) parts.push({ title: '', content, anchor: null });
+    }
+  }
+
+  for (let i = 0; i < located.length; i++) {
+    const { entry, pos } = located[i];
+    const end = i + 1 < located.length ? located[i + 1].pos : xhtml.length;
+    const content = extractTextFromHtml(xhtml.slice(pos, end));
+    if (!content.trim()) continue;
+    parts.push({ title: entry.title, content, anchor: entry.anchor });
+  }
+
+  return parts.length > 0 ? parts : null;
+}
+
 export async function parseEpub(filePath: string, format: string, originalName?: string): Promise<ParsedEpubMeta> {
   if (format === 'txt') {
     return parseTxt(filePath, originalName);
@@ -101,6 +217,7 @@ export async function parseEpub(filePath: string, format: string, originalName?:
   // Build manifest map — attribute order varies between EPUB producers
   const manifestMap = new Map<string, string>();
   let coverHref: string | null = null;
+  let navHref: string | null = null;
   const itemRegex = /<item\s+([^>]*?)\/?>/g;
   let itemMatch;
   while ((itemMatch = itemRegex.exec(opfContent)) !== null) {
@@ -110,6 +227,7 @@ export async function parseEpub(filePath: string, format: string, originalName?:
     if (!id || !href) continue;
     manifestMap.set(id, href);
     if (/\bproperties="[^"]*cover-image[^"]*"/.test(attrs)) coverHref = href;
+    if (/\bproperties="[^"]*\bnav\b[^"]*"/.test(attrs)) navHref = href;
   }
 
   // EPUB 2 cover: <meta name="cover" content="<manifest id>"/>
@@ -146,6 +264,15 @@ export async function parseEpub(filePath: string, format: string, originalName?:
     if (idrefMatch) spineItems.push(idrefMatch[1]);
   }
 
+  // Load TOC entries and group them by spine file
+  const tocEntries = await loadTocEntries(zip, opfContent, opfDir, manifestMap, navHref);
+  const entriesByFile = new Map<string, TocEntry[]>();
+  for (const entry of tocEntries) {
+    const list = entriesByFile.get(entry.fullPath) ?? [];
+    list.push(entry);
+    entriesByFile.set(entry.fullPath, list);
+  }
+
   // Extract chapters in spine order
   for (const idref of spineItems) {
     const href = manifestMap.get(idref);
@@ -156,6 +283,26 @@ export async function parseEpub(filePath: string, format: string, originalName?:
     if (!file) continue;
 
     const xhtml = await file.async('string');
+
+    // A spine file may hold many chapters; split it at the TOC anchor positions
+    const fileEntries = entriesByFile.get(fullPath);
+    if (fileEntries && fileEntries.length > 0) {
+      const parts = splitByTocAnchors(xhtml, fileEntries);
+      if (parts) {
+        for (const part of parts) {
+          let title = part.title;
+          if (!title) title = (part.content.split('\n').find((line) => line.trim()) ?? '').trim().slice(0, 50);
+          if (!title) title = path.basename(href, path.extname(href));
+          meta.chapters.push({
+            id: part.anchor ? `${idref}#${part.anchor}` : idref,
+            title,
+            content: part.content,
+          });
+        }
+        continue;
+      }
+    }
+
     const content = extractTextFromHtml(xhtml);
     if (!content.trim()) continue;
 
