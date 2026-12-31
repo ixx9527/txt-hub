@@ -10,11 +10,14 @@ import { epubToTxt } from '../services/txt-converter.js';
 import { convertTxtToEpub } from '../services/txt-to-epub.js';
 import { detectChapterLevel } from '../db.js';
 
-function computeFileHash(filePath: string): string {
-  const hash = crypto.createHash('sha256');
-  const buffer = fs.readFileSync(filePath);
-  hash.update(buffer);
-  return `sha256:${hash.digest('hex')}`;
+function computeFileHash(filePath: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const hash = crypto.createHash('sha256');
+    const stream = fs.createReadStream(filePath, { highWaterMark: 64 * 1024 });
+    stream.on('data', (chunk) => hash.update(chunk));
+    stream.on('end', () => resolve(`sha256:${hash.digest('hex')}`));
+    stream.on('error', reject);
+  });
 }
 
 const router = Router();
@@ -32,7 +35,7 @@ router.post('/upload', authMiddleware, upload.single('file'), async (req: Reques
     const originalName = path.basename(rawName, ext);
 
     const meta = await parseEpub(req.file.path, format, originalName);
-    const contentHash = computeFileHash(req.file.path);
+    const contentHash = await computeFileHash(req.file.path);
 
     const db = getDb();
 
