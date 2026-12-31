@@ -1,15 +1,14 @@
 import { Router, Request, Response } from 'express';
-import { getDbSync, save } from '../db.js';
+import { getDb } from '../db.js';
 import { authMiddleware } from '../middleware/auth.js';
 
 const router = Router();
 
 router.use(authMiddleware);
 
-// POST /batch — batch upsert reading sessions (idempotent via client UUID)
 router.post('/batch', (req: Request, res: Response) => {
   try {
-    const db = getDbSync();
+    const db = getDb();
     const userId = req.user!.userId;
     const { sessions } = req.body as {
       sessions?: Array<{
@@ -29,31 +28,30 @@ router.post('/batch', (req: Request, res: Response) => {
     let inserted = 0;
     let skipped = 0;
 
+    const checkStmt = db.prepare(
+      `SELECT id FROM reading_sessions WHERE id = ? AND user_id = ?`,
+    );
+    const insertStmt = db.prepare(
+      `INSERT INTO reading_sessions (id, user_id, book_id, started_at, ended_at, duration_seconds)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+    );
+
     for (const s of sessions) {
       if (!s.id || !s.book_id || !s.started_at) {
         skipped++;
         continue;
       }
 
-      // Check if already exists (idempotent)
-      const existing = db.exec(
-        `SELECT id FROM reading_sessions WHERE id = ? AND user_id = ?`,
-        [s.id, userId],
-      );
-      if (existing.length > 0 && existing[0].values.length > 0) {
+      const existing = checkStmt.get(s.id, userId);
+      if (existing) {
         skipped++;
         continue;
       }
 
-      db.run(
-        `INSERT INTO reading_sessions (id, user_id, book_id, started_at, ended_at, duration_seconds)
-         VALUES (?, ?, ?, ?, ?, ?)`,
-        [s.id, userId, s.book_id, s.started_at, s.ended_at ?? null, s.duration_seconds ?? null],
-      );
+      insertStmt.run(s.id, userId, s.book_id, s.started_at, s.ended_at ?? null, s.duration_seconds ?? null);
       inserted++;
     }
 
-    save();
     res.json({ success: true, inserted, skipped });
   } catch (err) {
     console.error('Batch reading sessions error:', err);
@@ -61,10 +59,9 @@ router.post('/batch', (req: Request, res: Response) => {
   }
 });
 
-// GET / — incremental pull of reading sessions
 router.get('/', (req: Request, res: Response) => {
   try {
-    const db = getDbSync();
+    const db = getDb();
     const userId = req.user!.userId;
     const updatedAfter = req.query.updated_after as string;
 
@@ -87,14 +84,14 @@ router.get('/', (req: Request, res: Response) => {
       params = [userId];
     }
 
-    const result = db.exec(query, params);
-    const sessions = (result[0]?.values || []).map((row) => ({
-      id: row[0],
-      book_id: row[1],
-      started_at: row[2],
-      ended_at: row[3],
-      duration_seconds: row[4],
-      created_at: row[5],
+    const rows = db.prepare(query).all(...params) as any[];
+    const sessions = rows.map((row) => ({
+      id: row.id,
+      book_id: row.book_id,
+      started_at: row.started_at,
+      ended_at: row.ended_at,
+      duration_seconds: row.duration_seconds,
+      created_at: row.created_at,
     }));
 
     res.json({ sessions });

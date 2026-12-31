@@ -1,21 +1,20 @@
 import { Router, Request, Response } from 'express';
-import { getDbSync, save } from '../db.js';
+import { getDb } from '../db.js';
 import { authMiddleware, adminMiddleware } from '../middleware/auth.js';
 
 const router = Router();
 
 router.get('/', (_req: Request, res: Response) => {
   try {
-    const db = getDbSync();
-    const result = db.exec(
-      `SELECT id, name, parent_id, sort_order FROM categories ORDER BY sort_order, name`
-    );
+    const db = getDb();
+    const rows = db.prepare(
+      `SELECT id, name, parent_id, sort_order FROM categories ORDER BY sort_order, name`,
+    ).all() as any[];
 
-    const categories = (result[0]?.values || []).map((row) => ({
-      id: row[0], name: row[1], parent_id: row[2], sort_order: row[3],
+    const categories = rows.map((row) => ({
+      id: row.id, name: row.name, parent_id: row.parent_id, sort_order: row.sort_order,
     }));
 
-    // Build tree
     const map = new Map<number, { id: number; name: string; parent_id: number | null; children: any[] }>();
     const roots: any[] = [];
 
@@ -40,7 +39,7 @@ router.get('/', (_req: Request, res: Response) => {
 
 router.post('/', authMiddleware, adminMiddleware, (req: Request, res: Response) => {
   try {
-    const db = getDbSync();
+    const db = getDb();
     const { name, parent_id } = req.body as { name?: string; parent_id?: number };
 
     if (!name || name.length < 1 || name.length > 50) {
@@ -48,8 +47,7 @@ router.post('/', authMiddleware, adminMiddleware, (req: Request, res: Response) 
       return;
     }
 
-    db.run(`INSERT INTO categories (name, parent_id) VALUES (?, ?)`, [name, parent_id || null]);
-    save();
+    db.prepare(`INSERT INTO categories (name, parent_id) VALUES (?, ?)`).run(name, parent_id || null);
 
     res.status(201).json({ success: true });
   } catch (err: any) {
@@ -64,16 +62,14 @@ router.post('/', authMiddleware, adminMiddleware, (req: Request, res: Response) 
 
 router.put('/:id', authMiddleware, adminMiddleware, (req: Request, res: Response) => {
   try {
-    const db = getDbSync();
+    const db = getDb();
     const id = parseInt(req.params.id);
     const { name, parent_id, sort_order } = req.body as { name?: string; parent_id?: number; sort_order?: number };
 
-    db.run(
+    db.prepare(
       `UPDATE categories SET name = COALESCE(?, name), parent_id = COALESCE(?, parent_id),
        sort_order = COALESCE(?, sort_order) WHERE id = ?`,
-      [name, parent_id, sort_order, id],
-    );
-    save();
+    ).run(name, parent_id, sort_order, id);
 
     res.json({ success: true });
   } catch (err) {
@@ -84,12 +80,11 @@ router.put('/:id', authMiddleware, adminMiddleware, (req: Request, res: Response
 
 router.delete('/:id', authMiddleware, adminMiddleware, (req: Request, res: Response) => {
   try {
-    const db = getDbSync();
+    const db = getDb();
     const id = parseInt(req.params.id);
 
-    db.run(`UPDATE categories SET parent_id = NULL WHERE parent_id = ?`, [id]);
-    db.run(`DELETE FROM categories WHERE id = ?`, [id]);
-    save();
+    db.prepare(`UPDATE categories SET parent_id = NULL WHERE parent_id = ?`).run(id);
+    db.prepare(`DELETE FROM categories WHERE id = ?`).run(id);
 
     res.json({ success: true });
   } catch (err) {
@@ -98,10 +93,9 @@ router.delete('/:id', authMiddleware, adminMiddleware, (req: Request, res: Respo
   }
 });
 
-// Assign category to book
 router.post('/:id/books', authMiddleware, (req: Request, res: Response) => {
   try {
-    const db = getDbSync();
+    const db = getDb();
     const categoryId = parseInt(req.params.id);
     const { book_id } = req.body as { book_id?: number };
     if (!book_id) {
@@ -109,14 +103,13 @@ router.post('/:id/books', authMiddleware, (req: Request, res: Response) => {
       return;
     }
 
-    const bookResult = db.exec(`SELECT upload_user_id FROM books WHERE id = ?`, [book_id]);
-    if (!bookResult[0]?.values[0] || bookResult[0].values[0][0] !== req.user!.userId) {
+    const bookRow = db.prepare(`SELECT upload_user_id FROM books WHERE id = ?`).get(book_id) as any;
+    if (!bookRow || bookRow.upload_user_id !== req.user!.userId) {
       res.status(403).json({ error: '无权操作该书籍' });
       return;
     }
 
-    db.run(`INSERT OR IGNORE INTO book_categories (book_id, category_id) VALUES (?, ?)`, [book_id, categoryId]);
-    save();
+    db.prepare(`INSERT OR IGNORE INTO book_categories (book_id, category_id) VALUES (?, ?)`).run(book_id, categoryId);
 
     res.json({ success: true });
   } catch (err) {
@@ -127,18 +120,17 @@ router.post('/:id/books', authMiddleware, (req: Request, res: Response) => {
 
 router.delete('/:id/books/:bookId', authMiddleware, (req: Request, res: Response) => {
   try {
-    const db = getDbSync();
+    const db = getDb();
     const categoryId = parseInt(req.params.id);
     const bookId = parseInt(req.params.bookId);
 
-    const bookResult = db.exec(`SELECT upload_user_id FROM books WHERE id = ?`, [bookId]);
-    if (!bookResult[0]?.values[0] || bookResult[0].values[0][0] !== req.user!.userId) {
+    const bookRow = db.prepare(`SELECT upload_user_id FROM books WHERE id = ?`).get(bookId) as any;
+    if (!bookRow || bookRow.upload_user_id !== req.user!.userId) {
       res.status(403).json({ error: '无权操作该书籍' });
       return;
     }
 
-    db.run(`DELETE FROM book_categories WHERE book_id = ? AND category_id = ?`, [bookId, categoryId]);
-    save();
+    db.prepare(`DELETE FROM book_categories WHERE book_id = ? AND category_id = ?`).run(bookId, categoryId);
 
     res.json({ success: true });
   } catch (err) {

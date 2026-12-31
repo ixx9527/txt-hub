@@ -210,7 +210,7 @@ async function downloadImage(url: string): Promise<string> {
 
 // --- Start ---
 async function start() {
-  await getDb();
+  getDb();
   console.log('Database initialized');
   app.listen(PORT, '127.0.0.1', () => {
     console.log(`TXT Hub API server running on http://127.0.0.1:${PORT}`);

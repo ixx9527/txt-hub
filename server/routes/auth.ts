@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
-import { getDb, save } from '../db.js';
+import { getDb } from '../db.js';
 import { signToken, authMiddleware } from '../middleware/auth.js';
 
 const router = Router();
@@ -30,40 +30,36 @@ router.post('/register', async (req: Request, res: Response) => {
       return;
     }
 
-    const db = await getDb();
+    const db = getDb();
 
-    const existing = db.exec(
+    const existing = db.prepare(
       `SELECT id FROM users WHERE username = ? OR email = ?`,
-      [username, email],
-    );
-    if (existing.length > 0 && existing[0].values.length > 0) {
+    ).all(username, email);
+    if (existing.length > 0) {
       res.status(409).json({ error: '用户名或邮箱已被注册' });
       return;
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
-    db.run(
+    const info = db.prepare(
       `INSERT INTO users (username, email, password_hash) VALUES (?, ?, ?)`,
-      [username, email, passwordHash],
-    );
-    save();
+    ).run(username, email, passwordHash);
 
-    const result = db.exec(`SELECT id, role FROM users WHERE username = ?`, [username]);
-    const user = result[0]?.values[0];
+    const user = db.prepare(`SELECT id, role FROM users WHERE id = ?`).get(info.lastInsertRowid) as any;
     if (!user) {
       res.status(500).json({ error: '注册失败' });
       return;
     }
 
     const token = signToken({
-      userId: user[0] as number,
+      userId: user.id as number,
       username,
-      role: user[1] as string,
+      role: user.role as string,
     });
 
     res.status(201).json({
       token,
-      user: { id: user[0], username, email, role: user[1] },
+      user: { id: user.id, username, email, role: user.role },
     });
   } catch (err) {
     console.error('Register error:', err);
@@ -80,33 +76,31 @@ router.post('/login', async (req: Request, res: Response) => {
       return;
     }
 
-    const db = await getDb();
-    const result = db.exec(
+    const db = getDb();
+    const user = db.prepare(
       `SELECT id, username, email, password_hash, role FROM users WHERE username = ? OR email = ?`,
-      [login, login],
-    );
+    ).get(login, login) as any;
 
-    if (result.length === 0 || result[0].values.length === 0) {
+    if (!user) {
       res.status(401).json({ error: '用户名或密码错误' });
       return;
     }
 
-    const [id, username, email, passwordHash, role] = result[0].values[0];
-    const valid = await bcrypt.compare(password, passwordHash as string);
+    const valid = await bcrypt.compare(password, user.password_hash);
     if (!valid) {
       res.status(401).json({ error: '用户名或密码错误' });
       return;
     }
 
     const token = signToken({
-      userId: id as number,
-      username: username as string,
-      role: role as string,
+      userId: user.id as number,
+      username: user.username as string,
+      role: user.role as string,
     });
 
     res.json({
       token,
-      user: { id, username, email, role },
+      user: { id: user.id, username: user.username, email: user.email, role: user.role },
     });
   } catch (err) {
     console.error('Login error:', err);
@@ -116,19 +110,17 @@ router.post('/login', async (req: Request, res: Response) => {
 
 router.get('/me', authMiddleware, async (req: Request, res: Response) => {
   try {
-    const db = await getDb();
-    const result = db.exec(
+    const db = getDb();
+    const user = db.prepare(
       `SELECT id, username, email, role, created_at FROM users WHERE id = ?`,
-      [req.user!.userId],
-    );
+    ).get(req.user!.userId) as any;
 
-    if (result.length === 0 || result[0].values.length === 0) {
+    if (!user) {
       res.status(404).json({ error: '用户不存在' });
       return;
     }
 
-    const [id, username, email, role, createdAt] = result[0].values[0];
-    res.json({ id, username, email, role, created_at: createdAt });
+    res.json({ id: user.id, username: user.username, email: user.email, role: user.role, created_at: user.created_at });
   } catch (err) {
     console.error('Me error:', err);
     res.status(500).json({ error: '服务器错误' });

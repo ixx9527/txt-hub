@@ -6,7 +6,7 @@ import crypto from 'crypto';
 import { authMiddleware } from '../middleware/auth.js';
 import { upload } from '../middleware/upload.js';
 import { convertTxtToEpub } from '../services/txt-to-epub.js';
-import { getDb, save, detectChapterLevel } from '../db.js';
+import { getDb, detectChapterLevel } from '../db.js';
 
 const router = Router();
 
@@ -102,41 +102,37 @@ router.post(
       const epubPath = path.join(epubDir, epubFileName);
       fs.writeFileSync(epubPath, result.epubBuffer);
 
-      const db = await getDb();
+      const db = getDb();
 
-      db.run(
+      const info = db.prepare(
         `INSERT INTO books (title, author, publisher, description, language, isbn, cover_path, file_path, file_format, file_size, upload_user_id, content_hash)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          result.title,
-          result.author,
-          null,
-          null,
-          result.language,
-          null,
-          result.coverBuffer ? coverPath : null,
-          epubPath,
-          'epub',
-          result.epubBuffer.length,
-          req.user!.userId,
-          contentHash,
-        ],
+      ).run(
+        result.title,
+        result.author,
+        null,
+        null,
+        result.language,
+        null,
+        result.coverBuffer ? coverPath : null,
+        epubPath,
+        'epub',
+        result.epubBuffer.length,
+        req.user!.userId,
+        contentHash,
       );
 
-      const idResult = db.exec('SELECT MAX(id) FROM books');
-      const bookId = (idResult[0]?.values[0]?.[0] as number) || 0;
-      save();
+      const bookId = info.lastInsertRowid as number;
 
       if (result.chapters.length > 0) {
+        const insertChapter = db.prepare(
+          `INSERT INTO chapters (book_id, chapter_id, title, content, sort_order, level) VALUES (?, ?, ?, ?, ?, ?)`,
+        );
         for (let i = 0; i < result.chapters.length; i++) {
           const ch = result.chapters[i];
           const level = detectChapterLevel(ch.title);
-          db.run(
-            `INSERT INTO chapters (book_id, chapter_id, title, content, sort_order, level) VALUES (?, ?, ?, ?, ?, ?)`,
-            [bookId, ch.id, ch.title, ch.content, i, level],
-          );
+          insertChapter.run(bookId, ch.id, ch.title, ch.content, i, level);
         }
-        save();
       }
 
       fs.unlinkSync(req.file.path);
